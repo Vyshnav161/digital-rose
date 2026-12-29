@@ -59,7 +59,7 @@ function resize(){let rect=canvas.getBoundingClientRect();W=Math.max(1,rect.widt
 function draw(){
  if(!depth)return;ctx.fillStyle='#020403';ctx.fillRect(0,0,W,H);depth.fill(-1e9);ids.fill(-1);
  let g=reduce?1:clamp(elapsed/duration,0,1),a=angle+rotation,c=Math.cos(a),s=Math.sin(a),scale=Math.min(H*.252,W*.43);
- for(let i=0;i<points.length;i++){let p=points[i];let reveal=clamp((g-p.g)*12,0,1);if(reveal<=0||p.k>reveal)continue;
+ for(let i=0;i<points.length;i++){let p=points[i];let reveal=g===1?1:clamp((g-p.g)*12,0,1);if(reveal<=0||p.k>reveal)continue;
   let x=p.x*c+p.z*s,z0=p.z*c-p.x*s,z=z0*.986+p.y*.167,f=5.8/(5.8-z);
   let yy=p.y*.986-z0*.167, xx=x;
   if(p.h){let grow=ease(reveal);xx*=.72+.28*grow;yy=.36+(yy-.36)*(.65+.35*grow)}
@@ -78,7 +78,7 @@ function draw(){
  status.textContent=g<.24?'Germinating':g<.45?'Unfolding leaves':g<1?'Blooming':'In full bloom';
  progress.style.width=(g*100).toFixed(1)+'%';
 }
-function tick(t){let dt=last?Math.min(.08,(t-last)/1000):0;last=t;if(!paused&&!reduce){elapsed+=dt;if(!drag)rotation+=dt*.13;}if(t-painted>=32){draw();painted=t}requestAnimationFrame(tick)}
+function tick(t){let dt=last?Math.min(.08,(t-last)/1000):0;last=t;if(!paused&&!reduce){elapsed+=dt;if(!drag)rotation+=dt*.13;}if(!paused&&!reduce&&t-painted>=32){draw();painted=t}requestAnimationFrame(tick)}
 canvas.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(drag){angle+=(e.clientX-px)*.009;px=e.clientX;draw()}});
 function release(){drag=false}canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
