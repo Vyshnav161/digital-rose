@@ -1,7 +1,4 @@
 # Digital Rose
-
-An original, procedural 3D character-art experiment inspired by the idea of a flower formed entirely from code. No third-party imagery, code libraries, fonts, recordings or music are included.
-
-Open index.html in a modern browser. Three red roses bloom automatically, with the central flower opening the widest. Each rotates in 3D, and can be dragged or rotated with arrow keys. Pause or rebloom with the controls. Reduced-motion preferences default to a still rose.
-
-Run `node test.cjs` to validate the geometry and projection. Designed for GitHub Pages.
+Three red roses built entirely from characters and original procedural three-dimensional petal surfaces. The center is the most open, side flowers are at staggered heights, and the stems converge at the base. No image, audio, fonts, or third-party libraries.
+Open index.html. Drag horizontally or vertically to orbit all three roses as one 3D bouquet. Arrow keys also orbit; Home and Reset view restore the front view. Pause, rebloom, and reduced-motion preferences are supported.
+Run node test.cjs for geometry, perspective and orbit validation.
