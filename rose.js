@@ -2,11 +2,18 @@
 (function(){
 'use strict';
 const PI=Math.PI,TAU=2*PI,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
-const DEFAULT_VIEW={yaw:-.12,pitch:.51};
+const DEFAULT_VIEW={yaw:-.19,pitch:.32};
 const bouquetSpecs=[
- {side:-1,scale:.74,height:.67,open:.70,lean:1.30,depth:-.26,phase:1.25,seed:47329,delay:.11},
- {side:1,scale:.85,height:.89,open:.84,lean:1.39,depth:.16,phase:2.47,seed:82641,delay:.06},
- {side:0,scale:1,height:1,open:1,lean:0,depth:.10,phase:.5,seed:34698,delay:0}
+ // One fully open central rose, surrounded by eight individually offset blooms.
+ {angle:0, radius:0,scale:1,height:1.18,open:1,tilt:0,phase:.5,seed:34698,delay:0},
+ {angle:.12,radius:1.38,scale:.72,height:.89,open:.88,tilt:.26,phase:1.25,seed:47329,delay:.09},
+ {angle:.87,radius:1.43,scale:.64,height:.73,open:.74,tilt:.34,phase:2.47,seed:82641,delay:.13},
+ {angle:1.62,radius:1.32,scale:.79,height:.83,open:.92,tilt:.30,phase:3.44,seed:51739,delay:.05},
+ {angle:2.42,radius:1.47,scale:.69,height:.68,open:.81,tilt:.37,phase:4.19,seed:90253,delay:.14},
+ {angle:3.18,radius:1.35,scale:.76,height:.94,open:.89,tilt:.27,phase:.72,seed:46711,delay:.06},
+ {angle:3.94,radius:1.42,scale:.63,height:.81,open:.73,tilt:.33,phase:2.94,seed:89617,delay:.12},
+ {angle:4.76,radius:1.33,scale:.78,height:1.00,open:.93,tilt:.25,phase:1.81,seed:53109,delay:.07},
+ {angle:5.51,radius:1.46,scale:.68,height:.77,open:.80,tilt:.35,phase:4.82,seed:60349,delay:.11}
 ];
 function unit(x,y,z){let l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l]}
 function normal(a,b,c,d){const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],i=d[0]-c[0],j=d[1]-c[1],k=d[2]-c[2];return unit(y*k-z*j,z*i-x*k,x*j-y*i)}
@@ -83,29 +90,40 @@ function createRose(openness=1,seed=34698,resolution=1){
  return out;
 }
 function createBouquet(){
- let points=[];
+ const points=[];
  bouquetSpecs.forEach((b,flower)=>{
-  const c=Math.cos(b.phase),s=Math.sin(b.phase);
-  const local=createRose(b.open,b.seed,b.side?.76:1);
-  const stemLean=y=>b.side*(.065+b.lean*ease((y+1.63)/2.03));
-  const stemDepth=y=>.065*b.side+b.depth*ease((y+1.63)/2.03);
-  // Leaves and flower centers are transformed once into a real world-space bouquet.
-  // All stalks converge at the same base, like a hand-tied bouquet.
-  const bx=stemLean(.40),by=-1.63+2.03*b.height,bz=stemDepth(.40);
+  const c=Math.cos(b.phase),s=Math.sin(b.phase),ax=Math.cos(b.angle),az=Math.sin(b.angle);
+  const ct=Math.cos(b.tilt),st=Math.sin(b.tilt);
+  const local=createRose(b.open,b.seed,flower===0?.92:.53);
+  // Closely gathered stems radiate gently into an asymmetrical round canopy.
+  // The lower stems are nearly parallel, rather than fanning from a single point.
+  const spread=y=> b.radius===0?0:.096+(b.radius*.94-.096)*ease((y+1.36)/1.76);
+  const bx=ax*spread(.40),by=-1.63+2.03*b.height,bz=az*spread(.40);
+  const turn=(x,y,z)=>{
+   const r=x*ax+z*az,rt=r*ct+y*st,dy=y*ct-r*st;
+   return [x+(rt-r)*ax,dy,z+(rt-r)*az];
+  };
   for(const p of local){
-   const localX=p.x*c+p.z*s,localZ=p.z*c-p.x*s;
-   const localY=p.y;
-   let x,y,z;
-   if(p.kind){x=bx+localX*b.scale;y=by+(localY-.40)*b.scale;z=bz+localZ*b.scale}
-   else{x=localX*b.scale+stemLean(localY);y=-1.63+(localY+1.63)*b.height;z=localZ*b.scale+stemDepth(localY)}
-   const n=unit(p.nx*c+p.nz*s,p.ny,p.nz*c-p.nx*s);
-   points.push({...p,x,y,z,nx:n[0],ny:n[1],nz:n[2],flower,bx,by,bz,g:clamp(p.g*.93+b.delay,0,.985)});
+   const localX=p.x*c+p.z*s,localZ=p.z*c-p.x*s,localY=p.y;
+   let x,y,z,n;
+   const nn=[p.nx*c+p.nz*s,p.ny,p.nz*c-p.nx*s];
+   if(p.kind || localY>=.40){
+    const v=turn(localX*b.scale,(localY-.40)*b.scale,localZ*b.scale);
+    x=bx+v[0];y=by+v[1];z=bz+v[2];n=unit(...turn(...nn));
+   }else{
+    const leafScale=Math.hypot(localX,localZ)>.065?(flower===0?.75:.84):1;
+    x=localX*b.scale*leafScale+ax*spread(localY);
+    y=-1.63+(localY+1.63)*b.height-.42*(1-ease((localY+1.63)/1.08));
+    z=localZ*b.scale*leafScale+az*spread(localY);
+    n=unit(...nn);
+   }
+   points.push({...p,x,y,z,nx:n[0],ny:n[1],nz:n[2],flower,bx,by,bz,g:clamp(p.g*.88+b.delay,0,.985)});
   }
  });
  return points;
 }
 function orbitView(yaw,pitch,w,h){
- return {cy:Math.cos(yaw),sy:Math.sin(yaw),cp:Math.cos(pitch),sp:Math.sin(pitch),s:Math.min(h*(.228-.027*Math.abs(Math.sin(pitch))),w*.202),w,h};
+ return {cy:Math.cos(yaw),sy:Math.sin(yaw),cp:Math.cos(pitch),sp:Math.sin(pitch),s:Math.min(h*(.213-.024*Math.abs(Math.sin(pitch))),w*.193),w,h};
 }
 function orbitPoint(p,view,g=1){
  let x=p.x,y=p.y,z=p.z;
