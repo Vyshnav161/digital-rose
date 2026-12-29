@@ -25,16 +25,16 @@ function createRose(){
    for(let j=0;j<17;j++){let u=j/8-1;add(Math.cos(a)*r+Math.sin(a)*w*u,.36-.10*Math.sin(PI*t)+.24*t,Math.sin(a)*r-Math.cos(a)*w*u,.40+.12*t,0,.45+.35*(1-Math.abs(u)));}
   }}
  // Overlapping rose petals: outer cups, nested spirals, and curled inner bud.
- const layers=[{n:6,R:.89,H:.72,W:.54,o:.30},{n:7,R:.72,H:.87,W:.43,o:.85},{n:6,R:.55,H:1.00,W:.34,o:.23},{n:5,R:.38,H:1.11,W:.25,o:1.0},{n:5,R:.24,H:1.13,W:.17,o:.45},{n:3,R:.12,H:1.12,W:.107,o:1.6}];
+ const layers=[{n:6,R:.85,H:.92,W:.49,o:.30},{n:7,R:.69,H:1.00,W:.44,o:.85},{n:6,R:.52,H:1.085,W:.35,o:.23},{n:5,R:.37,H:1.12,W:.26,o:1.0},{n:5,R:.24,H:1.15,W:.18,o:.45},{n:3,R:.12,H:1.16,W:.10,o:1.6}];
  layers.forEach((layer,li)=>{for(let p=0;p<layer.n;p++){let theta=p*TAU/layer.n+layer.o, asym=(rand()-.5)*.13, tilt=(rand()-.5)*.08;
   for(let j=0;j<=57;j++){let t=j/57;let w=layer.W*Math.pow(Math.sin(PI*t*.77),.88);let r=.055+layer.R*Math.pow(Math.sin(t*PI/2),1.19);
    for(let i=0;i<=32;i++){let u=i/16-1;let twist=theta+.43*t+(li%2?.1:-.1)*u, curl=Math.pow(t,4);
     let width=u*w*(1+.035*Math.sin(t*PI*10+p));
     let radial=r-.16*layer.R*u*u*Math.sin(t*PI)+curl*.10*layer.R*Math.cos(u*PI*1.2);
-    let y=.35+layer.H*t+.11*Math.sin(t*PI)-.11*curl*Math.abs(u)+.095*curl*Math.sin(u*PI*1.35+p)+tilt*t+asym*u*t;
-    if(li===0)y-=.16*curl;
+    let y=.35+layer.H*Math.sin(t*PI/2)-.20*curl*u*u+.026*curl*Math.sin(u*PI*1.35+p)+tilt*t+asym*u*t;
+    if(li===0)y-=.08*curl;
     let x=Math.cos(twist)*radial-Math.sin(twist)*width,z=Math.sin(twist)*radial+Math.cos(twist)*width;
-    let lit=.31+.38*t+.25*curl+ .09*Math.cos(theta+.5)-.13*Math.abs(u)+rand()*.10;
+    let lit=.18+.47*Math.pow(t,2)+.31*curl+ .14*Math.cos(theta+.6)-.16*Math.abs(u)+rand()*.11;
     let g=.45+li*.061+t*.19+(p/layer.n)*.04;
     add(x,y,z,g,1,clamp(lit,.17,1));
    }
@@ -55,19 +55,19 @@ const greens=['#123d24','#225938','#34784b','#47975b','#62c77b','#8deea3','#b6ff
 const pinks=['#4b0a29','#77133d','#a71b53','#cf2f73','#eb4894','#ff75b3','#ffb0d8'];
 const chars='.:;+=*01X#%';
 function resize(){let rect=canvas.getBoundingClientRect();W=Math.max(1,rect.width);H=Math.max(1,rect.height);D=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);
- cell=clamp(Math.min(H,W)*.0049,2.4,4.5);cols=Math.ceil(W/cell);rows=Math.ceil(H/cell);depth=new Float32Array(cols*rows);ids=new Int32Array(cols*rows);light=new Float32Array(cols*rows);draw();}
+ cell=clamp(Math.min(H,W)*.00435,2.4,4.2);cols=Math.ceil(W/cell);rows=Math.ceil(H/cell);depth=new Float32Array(cols*rows);ids=new Int32Array(cols*rows);light=new Float32Array(cols*rows);draw();}
 function draw(){
  if(!depth)return;ctx.fillStyle='#020403';ctx.fillRect(0,0,W,H);depth.fill(-1e9);ids.fill(-1);
  let g=reduce?1:clamp(elapsed/duration,0,1),a=angle+rotation,c=Math.cos(a),s=Math.sin(a),scale=Math.min(H*.252,W*.43);
  for(let i=0;i<points.length;i++){let p=points[i];let reveal=clamp((g-p.g)*12,0,1);if(reveal<=0||p.k>reveal)continue;
-  let x=p.x*c+p.z*s,z=p.z*c-p.x*s,f=5.8/(5.8-z);
-  let yy=p.y, xx=x;
+  let x=p.x*c+p.z*s,z0=p.z*c-p.x*s,z=z0*.986+p.y*.167,f=5.8/(5.8-z);
+  let yy=p.y*.986-z0*.167, xx=x;
   if(p.h){let grow=ease(reveal);xx*=.72+.28*grow;yy=.36+(yy-.36)*(.65+.35*grow)}
   let gx=Math.round((W*.5+xx*scale*f)/cell),gy=Math.round((H*.485-yy*scale*f)/cell);
   if(gx<0||gx>=cols||gy<0||gy>=rows)continue;let n=gy*cols+gx;
   if(z>depth[n]){depth[n]=z;ids[n]=i;light[n]=clamp(p.b+.11*z+.12*x,0,1);}
  }
- ctx.font=Math.max(3,cell*1.30)+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font=Math.max(3,cell*1.43)+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
  // Draw from dark to bright in groups (only actual surface characters survive depth test).
  let buckets=Array.from({length:14},()=>[]);
  for(let n=0;n<ids.length;n++){let i=ids[n];if(i<0)continue;let p=points[i];let b=clamp(Math.floor(light[n]*7),0,6);b+=p.h?7:0;buckets[b].push(n);}
